@@ -443,7 +443,7 @@
             event.target.classList.add('ativa');
         }
 
-        // === Sistema de Fogos de Artifício ===
+        // === Sistema de Fogos de Artifício (Modo Intenso) ===
         const canvas = document.getElementById('fireworks-canvas');
         const ctx = canvas.getContext('2d');
         let particles = [];
@@ -459,21 +459,21 @@
         resizeCanvas();
 
         function createFireworkBurst(x, y) {
-            const colors = ['#ffe066', '#ffa100', '#ff3b30', '#ffffff', '#ffd700', '#ff6b6b'];
-            const color = colors[Math.floor(Math.random() * colors.length)];
-            const count = 45;
+            const colors = ['#ffe066', '#ffa100', '#ff3b30', '#ffffff', '#ffd700', '#ff6b6b', '#4deeea', '#ff85a1'];
+            const count = 95; // Mais partículas por explosão
 
             for (let i = 0; i < count; i++) {
-                const angle = (Math.PI * 2 / count) * i + (Math.random() - 0.5) * 0.2;
-                const speed = 1.8 + Math.random() * 4.2;
+                const angle = (Math.PI * 2 / count) * i + (Math.random() - 0.5) * 0.25;
+                const speed = 2.0 + Math.random() * 6.2;
+                const color = colors[Math.floor(Math.random() * colors.length)];
                 particles.push({
                     x,
                     y,
                     vx: Math.cos(angle) * speed,
                     vy: Math.sin(angle) * speed,
                     alpha: 1,
-                    decay: 0.012 + Math.random() * 0.015,
-                    radius: 1.8 + Math.random() * 2.2,
+                    decay: 0.01 + Math.random() * 0.014,
+                    radius: 2.0 + Math.random() * 2.8,
                     color
                 });
             }
@@ -487,7 +487,7 @@
             particles.forEach(p => {
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.05; // gravidade leve
+                p.vy += 0.055; // gravidade leve
                 p.vx *= 0.985;
                 p.alpha -= p.decay;
 
@@ -496,6 +496,8 @@
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
                 ctx.fillStyle = p.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = p.color;
                 ctx.fill();
                 ctx.restore();
             });
@@ -512,13 +514,16 @@
             fireworksActive = true;
 
             const launchRandom = () => {
-                const x = canvas.width * (0.15 + Math.random() * 0.7);
-                const y = canvas.height * (0.12 + Math.random() * 0.42);
-                createFireworkBurst(x, y);
+                const bursts = 2 + Math.floor(Math.random() * 2); // 2 a 3 explosões por leva
+                for (let b = 0; b < bursts; b++) {
+                    const x = canvas.width * (0.1 + Math.random() * 0.8);
+                    const y = canvas.height * (0.08 + Math.random() * 0.48);
+                    createFireworkBurst(x, y);
+                }
             };
 
             launchRandom();
-            launchTimer = setInterval(launchRandom, 850);
+            launchTimer = setInterval(launchRandom, 380); // Dispara com muito mais frequência
 
             if (!fireworksAnimId) {
                 animateFireworks();
@@ -531,7 +536,7 @@
             clearInterval(launchTimer);
             launchTimer = null;
         }
-        // =======================================
+        // ====================================================
 
         const timeZones = Intl.supportedValuesOf('timeZone');
         const selectElement = document.getElementById('timezone-select');
@@ -582,7 +587,7 @@
                     if (dateDisplay) dateDisplay.textContent = currentDate;
                     if (titleDisplay) titleDisplay.textContent = `Time in ${selectedTz.replace(/_/g, ' ')}`;
 
-                    // TESTE: Verifica se é 15:52 do dia 31/12 no fuso horário selecionado
+                    // TESTE: Verifica se é 15:56 do dia 31/12 no fuso horário selecionado
                     if (newYearBanner) {
                         const parts = new Intl.DateTimeFormat('en-US', {
                             timeZone: selectedTz,
@@ -599,7 +604,7 @@
                         const minute = parseInt(parts.find(p => p.type === 'minute').value);
                         const isTimeZonesActive = document.getElementById('pagina2').classList.contains('ativo');
 
-                        if (month === 12 && day === 31 && hour === 15 && minute === 52) {
+                        if (month === 12 && day === 31 && hour === 15 && minute === 56) {
                             newYearBanner.classList.add('show');
                             if (isTimeZonesActive) {
                                 startFireworks();

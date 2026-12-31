@@ -21,6 +21,16 @@
         padding-bottom: 100px;
     }
 
+    #fireworks-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 999;
+    }
+
     .range {
         width: 100%;
         height: 100px;
@@ -169,6 +179,52 @@
         transform: scale(1.05);
     }
 
+    /* Animação suave de Happy New Year */
+    .new-year-banner {
+        font-family: 'Montserrat', sans-serif;
+        font-size: clamp(28px, 6vw, 56px);
+        font-weight: 800;
+        margin: 0;
+        max-height: 0;
+        opacity: 0;
+        overflow: hidden;
+        transform: translateY(15px) scale(0.95);
+        transition: opacity 1.5s ease, transform 1.5s ease, max-height 1s ease, margin 1s ease;
+        background: linear-gradient(90deg, #ffe066, #ffa100, #ffffff, #ffa100, #ffe066);
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
+        filter: drop-shadow(0 0 12px rgba(255, 161, 0, 0.5));
+    }
+
+    .new-year-banner.show {
+        max-height: 150px;
+        margin-top: 20px;
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        animation: shimmerGlow 4s linear infinite, gentleFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes shimmerGlow {
+        0% {
+            background-position: 0% center;
+        }
+        100% {
+            background-position: 200% center;
+        }
+    }
+
+    @keyframes gentleFloat {
+        0%, 100% {
+            transform: translateY(0) scale(1);
+        }
+        50% {
+            transform: translateY(-6px) scale(1.02);
+        }
+    }
+
     @media (max-width: 768px) {
         .contentdivtwo {
             width: 85%;
@@ -192,6 +248,7 @@
     }
 </style>
 <body>
+    <canvas id="fireworks-canvas"></canvas>
     
     <div class="range">
         <div class="range-left">
@@ -286,6 +343,7 @@
                 <h2 id="selected-timezone-title" style="font-family: 'Montserrat', sans-serif; font-size: 20px; margin: 0 0 10px 0; color: #ffa100;">Local Time</h2>
                 <h1 id="clock-display" class="firstinfotext" style="font-size: clamp(40px, 10vw, 80px); color: white;">00:00:00</h1>
                 <p id="date-display" class="secondinfotext" style="font-size: 20px; color: white;">Loading...</p>
+                <div id="new-year-banner" class="new-year-banner">Happy New Year!</div>
             </div>
         </center>
     </div>
@@ -385,6 +443,96 @@
             event.target.classList.add('ativa');
         }
 
+        // === Sistema de Fogos de Artifício ===
+        const canvas = document.getElementById('fireworks-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let fireworksActive = false;
+        let fireworksAnimId = null;
+        let launchTimer = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function createFireworkBurst(x, y) {
+            const colors = ['#ffe066', '#ffa100', '#ff3b30', '#ffffff', '#ffd700', '#ff6b6b'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            const count = 45;
+
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 / count) * i + (Math.random() - 0.5) * 0.2;
+                const speed = 1.8 + Math.random() * 4.2;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    alpha: 1,
+                    decay: 0.012 + Math.random() * 0.015,
+                    radius: 1.8 + Math.random() * 2.2,
+                    color
+                });
+            }
+        }
+
+        function animateFireworks() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            particles = particles.filter(p => p.alpha > 0);
+
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.05; // gravidade leve
+                p.vx *= 0.985;
+                p.alpha -= p.decay;
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                ctx.restore();
+            });
+
+            if (fireworksActive || particles.length > 0) {
+                fireworksAnimId = requestAnimationFrame(animateFireworks);
+            } else {
+                fireworksAnimId = null;
+            }
+        }
+
+        function startFireworks() {
+            if (fireworksActive) return;
+            fireworksActive = true;
+
+            const launchRandom = () => {
+                const x = canvas.width * (0.15 + Math.random() * 0.7);
+                const y = canvas.height * (0.12 + Math.random() * 0.42);
+                createFireworkBurst(x, y);
+            };
+
+            launchRandom();
+            launchTimer = setInterval(launchRandom, 850);
+
+            if (!fireworksAnimId) {
+                animateFireworks();
+            }
+        }
+
+        function stopFireworks() {
+            if (!fireworksActive) return;
+            fireworksActive = false;
+            clearInterval(launchTimer);
+            launchTimer = null;
+        }
+        // =======================================
+
         const timeZones = Intl.supportedValuesOf('timeZone');
         const selectElement = document.getElementById('timezone-select');
 
@@ -403,6 +551,7 @@
 
             function updateClock() {
                 const selectedTz = selectElement.value;
+                const now = new Date();
                 
                 const timeOptions = {
                     timeZone: selectedTz,
@@ -421,16 +570,47 @@
                 };
 
                 try {
-                    const currentTime = new Intl.DateTimeFormat('en-US', timeOptions).format(new Date());
-                    const currentDate = new Intl.DateTimeFormat('en-US', dateOptions).format(new Date());
+                    const currentTime = new Intl.DateTimeFormat('en-US', timeOptions).format(now);
+                    const currentDate = new Intl.DateTimeFormat('en-US', dateOptions).format(now);
 
                     const clockDisplay = document.getElementById('clock-display');
                     const dateDisplay = document.getElementById('date-display');
                     const titleDisplay = document.getElementById('selected-timezone-title');
+                    const newYearBanner = document.getElementById('new-year-banner');
 
                     if (clockDisplay) clockDisplay.textContent = currentTime;
                     if (dateDisplay) dateDisplay.textContent = currentDate;
                     if (titleDisplay) titleDisplay.textContent = `Time in ${selectedTz.replace(/_/g, ' ')}`;
+
+                    // TESTE: Verifica se é 15:52 do dia 31/12 no fuso horário selecionado
+                    if (newYearBanner) {
+                        const parts = new Intl.DateTimeFormat('en-US', {
+                            timeZone: selectedTz,
+                            month: 'numeric',
+                            day: 'numeric',
+                            hour: 'numeric',
+                            minute: 'numeric',
+                            hour12: false
+                        }).formatToParts(now);
+
+                        const month = parseInt(parts.find(p => p.type === 'month').value);
+                        const day = parseInt(parts.find(p => p.type === 'day').value);
+                        const hour = parseInt(parts.find(p => p.type === 'hour').value) % 24;
+                        const minute = parseInt(parts.find(p => p.type === 'minute').value);
+                        const isTimeZonesActive = document.getElementById('pagina2').classList.contains('ativo');
+
+                        if (month === 12 && day === 31 && hour === 15 && minute === 52) {
+                            newYearBanner.classList.add('show');
+                            if (isTimeZonesActive) {
+                                startFireworks();
+                            } else {
+                                stopFireworks();
+                            }
+                        } else {
+                            newYearBanner.classList.remove('show');
+                            stopFireworks();
+                        }
+                    }
                 } catch (e) {
                     console.error("Invalid time zone", e);
                 }

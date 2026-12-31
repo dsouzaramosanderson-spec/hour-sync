@@ -641,7 +641,7 @@
                     if (dateDisplay) dateDisplay.textContent = currentDate;
                     if (titleDisplay) titleDisplay.textContent = `Time in ${selectedTz.replace(/_/g, ' ')}`;
 
-                    // TESTE: Verifica se é 16:00 do dia 31/12 no fuso horário selecionado
+                    // Verifica se é meia-noite (00:00) do dia 1º de janeiro no fuso horário selecionado
                     if (newYearBanner) {
                         const parts = new Intl.DateTimeFormat('en-US', {
                             timeZone: selectedTz,
@@ -658,7 +658,7 @@
                         const minute = parseInt(parts.find(p => p.type === 'minute').value);
                         const isTimeZonesActive = document.getElementById('pagina2').classList.contains('ativo');
 
-                        if (month === 12 && day === 31 && hour === 16 && minute === 0) {
+                        if (month === 1 && day === 1 && hour === 0 && minute === 0) {
                             newYearBanner.classList.add('show');
                             if (isTimeZonesActive) {
                                 startFireworks();

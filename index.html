@@ -443,6 +443,59 @@
             event.target.classList.add('ativa');
         }
 
+        // === Som de Fogos de Artifício (Web Audio API) ===
+        let audioCtx = null;
+
+        function unlockAudio() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+        }
+
+        document.addEventListener('click', unlockAudio);
+        document.addEventListener('keydown', unlockAudio);
+
+        function playFireworkSound() {
+            if (!audioCtx || audioCtx.state !== 'running') return;
+
+            const now = audioCtx.currentTime;
+            const duration = 0.28 + Math.random() * 0.22;
+            const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+
+            for (let i = 0; i < bufferSize; i++) {
+                const env = Math.pow(1 - i / bufferSize, 2.2);
+                data[i] = (Math.random() * 2 - 1) * env;
+            }
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(600 + Math.random() * 700, now);
+            filter.frequency.exponentialRampToValueAtTime(140, now + duration);
+            filter.Q.setValueAtTime(1.2, now);
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            noise.start(now);
+            noise.stop(now + duration);
+        }
+
         // === Sistema de Fogos de Artifício (Modo Intenso) ===
         const canvas = document.getElementById('fireworks-canvas');
         const ctx = canvas.getContext('2d');
@@ -460,12 +513,12 @@
 
         function createFireworkBurst(x, y) {
             const colors = ['#ffe066', '#ffa100', '#ff3b30', '#ffffff', '#ffd700', '#ff6b6b', '#4deeea', '#ff85a1'];
-            const count = 95; // Mais partículas por explosão
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            const count = 95;
 
             for (let i = 0; i < count; i++) {
                 const angle = (Math.PI * 2 / count) * i + (Math.random() - 0.5) * 0.25;
                 const speed = 2.0 + Math.random() * 6.2;
-                const color = colors[Math.floor(Math.random() * colors.length)];
                 particles.push({
                     x,
                     y,
@@ -487,7 +540,7 @@
             particles.forEach(p => {
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.055; // gravidade leve
+                p.vy += 0.055;
                 p.vx *= 0.985;
                 p.alpha -= p.decay;
 
@@ -514,16 +567,17 @@
             fireworksActive = true;
 
             const launchRandom = () => {
-                const bursts = 2 + Math.floor(Math.random() * 2); // 2 a 3 explosões por leva
+                const bursts = 2 + Math.floor(Math.random() * 2);
                 for (let b = 0; b < bursts; b++) {
                     const x = canvas.width * (0.1 + Math.random() * 0.8);
                     const y = canvas.height * (0.08 + Math.random() * 0.48);
                     createFireworkBurst(x, y);
                 }
+                playFireworkSound();
             };
 
             launchRandom();
-            launchTimer = setInterval(launchRandom, 380); // Dispara com muito mais frequência
+            launchTimer = setInterval(launchRandom, 380);
 
             if (!fireworksAnimId) {
                 animateFireworks();
@@ -587,7 +641,7 @@
                     if (dateDisplay) dateDisplay.textContent = currentDate;
                     if (titleDisplay) titleDisplay.textContent = `Time in ${selectedTz.replace(/_/g, ' ')}`;
 
-                    // TESTE: Verifica se é 15:56 do dia 31/12 no fuso horário selecionado
+                    // TESTE: Verifica se é 16:00 do dia 31/12 no fuso horário selecionado
                     if (newYearBanner) {
                         const parts = new Intl.DateTimeFormat('en-US', {
                             timeZone: selectedTz,
@@ -604,7 +658,7 @@
                         const minute = parseInt(parts.find(p => p.type === 'minute').value);
                         const isTimeZonesActive = document.getElementById('pagina2').classList.contains('ativo');
 
-                        if (month === 12 && day === 31 && hour === 15 && minute === 56) {
+                        if (month === 12 && day === 31 && hour === 16 && minute === 0) {
                             newYearBanner.classList.add('show');
                             if (isTimeZonesActive) {
                                 startFireworks();
